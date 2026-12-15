@@ -22,6 +22,9 @@ import networking from './networking.js'
 import recon from './recon.js'
 import offensive from './offensive.js'
 import forensics from './forensics.js'
+import moreEveryday from './more-everyday.js'
+import moreDev from './more-dev.js'
+import moreSecurity from './more-security.js'
 
 const sources = [
   [browsers, 'browser'],
@@ -41,6 +44,9 @@ const sources = [
   [recon, 'infogathering'],
   [offensive, 'exploitation'],
   [forensics, 'forensics'],
+  [moreEveryday, 'utilities'],
+  [moreDev, 'dev'],
+  [moreSecurity, 'infogathering'],
 ]
 
 export const tools = sources.flatMap(([list, fallback]) =>
@@ -65,6 +71,7 @@ export const categories = [
   { id: 'security', label: 'Endpoint Security', emoji: '🔒', group: 'everyday', color: 'text-red-400' },
   { id: 'dotnet', label: '.NET', emoji: '🔷', group: 'everyday', color: 'text-purple-500' },
   { id: 'java', label: 'Java', emoji: '☕', group: 'everyday', color: 'text-red-500' },
+  { id: 'science', label: 'Science & Learning', emoji: '🔭', group: 'everyday', color: 'text-emerald-300' },
   { id: 'vcredist', label: 'VC++ Redist', emoji: '🧩', group: 'everyday', color: 'text-slate-400' },
   // Developer
   { id: 'editors', label: 'Editors & IDEs', emoji: '📝', group: 'dev', color: 'text-ui-primary' },
@@ -75,6 +82,7 @@ export const categories = [
   { id: 'containers', label: 'Containers & K8s', emoji: '🐳', group: 'dev', color: 'text-sky-500' },
   { id: 'cloud', label: 'Cloud & IaC', emoji: '🌩️', group: 'dev', color: 'text-violet-400' },
   { id: 'databases', label: 'Databases', emoji: '🗄️', group: 'dev', color: 'text-orange-300' },
+  { id: 'ai', label: 'AI & LLMs', emoji: '🤖', group: 'dev', color: 'text-violet-300' },
   { id: 'networking', label: 'Networking', emoji: '🔌', group: 'dev', color: 'text-teal-300' },
   // Security
   { id: 'infogathering', label: 'Info Gathering', emoji: '🔍', group: 'security', color: 'text-cyan-400' },
@@ -89,6 +97,7 @@ export const categories = [
   { id: 'sniffing', label: 'Sniffing & MITM', emoji: '🕵️', group: 'security', color: 'text-teal-400' },
   { id: 'reverseengineering', label: 'Reverse Eng', emoji: '🔄', group: 'security', color: 'text-pink-500' },
   { id: 'maintainingaccess', label: 'Post-Exploitation', emoji: '🚪', group: 'security', color: 'text-green-600' },
+  { id: 'defense', label: 'Blue Team', emoji: '🛡️', group: 'security', color: 'text-sky-400' },
   { id: 'socialengineering', label: 'Social Engineering', emoji: '🎣', group: 'security', color: 'text-rose-400' },
 ]
 

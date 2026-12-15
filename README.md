@@ -6,11 +6,11 @@ Set up a new machine with one command. Pick your OS and package manager, tick th
 
 ## What it does
 
-- **570+ tools** in 37 categories: browsers, messaging, media, office, dev tools, languages, containers, databases, modern CLI, and a large security set (recon, web, exploitation, AD, wireless, reversing, forensics, OSINT, blue team).
+- **1,000+ tools** in 40 categories: browsers, messaging, media, office, dev tools, languages, containers, databases, modern CLI, and a large security set (recon, web, exploitation, AD, wireless, reversing, forensics, OSINT, blue team, local AI, science).
 - **14 package managers:** `apt`, Kali `apt`, `dnf`, `pacman`, `yay` (AUR), `zypper`, `apk`, `nix`, `flatpak`, `snap`, Homebrew, `winget`, Scoop, Chocolatey.
 - **Real scripts, not just a package list.** POSIX `sh`, shellcheck clean. They add vendor repos (Chrome, VS Code, Docker, Brave, Spotify…) before installing, bootstrap the manager when it's missing (yay, Homebrew, Scoop, Chocolatey, Flathub, nix), use `sudo` only when you aren't root, and can keep going when one package fails.
 - **Export formats:** script, one-liner, plain list, Brewfile, `winget import` JSON, Chocolatey `packages.config`, NixOS `configuration.nix` snippet, Dockerfile, Ansible playbook.
-- **17 presets:** Essentials, Privacy, Creator, Gamer, Student, Web dev, DevOps, Data science, Modern CLI, Pentest, Bug bounty, AD red team, Reverse engineering, DFIR, OSINT, Wireless, Blue team.
+- **20 presets:** Essentials, Privacy, Creator, Gamer, Student, Web dev, DevOps, Data science, Modern CLI, Local AI, Electronics & maker, Pentest, Bug bounty, AD red team, Reverse engineering, DFIR, OSINT, Wireless, Blue team, SOC & detection.
 - **Custom packages:** anything that isn't in the catalog can be added by name per manager.
 - **Catalog view:** a support matrix that shows which tool is available in which manager.
 - **Share links:** `?os=pacman&tools=nmap,ffuf,burpsuite` restores the same selection.

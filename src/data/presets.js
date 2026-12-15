@@ -50,6 +50,16 @@ export const presets = [
     tools: ['zsh', 'starship', 'tmux', 'fzf', 'ripgrep', 'fd', 'bat', 'eza', 'zoxide', 'btop', 'fastfetch', 'tldr', 'yazi', 'atuin', 'lazygit', 'deltadiff', 'neovim', 'glow'],
   },
   {
+    id: 'localai', name: 'Local AI & LLMs', emoji: '🤖', group: 'dev',
+    desc: 'Run language models on your own machine and code with them.',
+    tools: ['ollama', 'lmstudio', 'jan', 'llamacpp', 'whispercpp', 'aider', 'opencode', 'anythingllm', 'comfyui', 'huggingfacecli', 'netron'],
+  },
+  {
+    id: 'maker', name: 'Electronics & Maker', emoji: '🔌', group: 'dev',
+    desc: 'Circuits, PCBs, simulation and 3D printing.',
+    tools: ['kicad', 'fritzing', 'logisim', 'ngspice', 'gtkwave', 'freecad', 'cura', 'orcaslicer', 'arduino'],
+  },
+  {
     id: 'pentest', name: 'Pentest Starter', emoji: '🗡️', group: 'security',
     desc: 'The core kit for network and web penetration testing.',
     tools: ['nmap', 'netcat', 'metasploit-framework', 'searchsploit', 'burpsuite', 'sqlmap', 'ffuf', 'gobuster', 'nikto', 'hydra', 'john', 'hashcat', 'wireshark', 'seclists', 'wordlists', 'proxychains', 'exiftool'],
@@ -88,6 +98,11 @@ export const presets = [
     id: 'blueteam', name: 'Blue Team / Hardening', emoji: '🛡️', group: 'security',
     desc: 'Audit, firewall, intrusion prevention and scanning.',
     tools: ['lynis', 'rkhunter', 'chkrootkit', 'clamav', 'fail2ban', 'ufw', 'firewalld', 'opensnitch', 'trivy', 'yara', 'wireshark', 'tcpdump', 'nmap', 'testssl'],
+  },
+  {
+    id: 'soc', name: 'SOC & Detection', emoji: '🚨', group: 'security',
+    desc: 'Network monitoring, endpoint visibility and log hunting.',
+    tools: ['suricata', 'zeek', 'osquery', 'crowdsec', 'auditd', 'aide', 'chainsaw', 'hayabusa', 'sigmacli', 'yarax', 'wireshark'],
   },
 ]
 

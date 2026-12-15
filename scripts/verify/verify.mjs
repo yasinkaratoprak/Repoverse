@@ -10,6 +10,7 @@
 // GitHub annotation so the whole list is visible on the check run.
 // ============================================================
 import { readFileSync, writeFileSync } from 'node:fs'
+import { execSync } from 'node:child_process'
 import { tools } from '../../src/data/catalog/index.js'
 import repos from '../../src/data/repos.js'
 
@@ -26,6 +27,8 @@ function entriesFor(mgr) {
     if (!name) continue
     // Packages that come from a vendor repo are not in the distro index
     if (repos[t.id]?.[REPO_KEY[mgr] || mgr]) continue
+    // Microsoft Store ids are not in the winget community index
+    if (mgr === 'winget' && /^(9[0-9A-Z]{11}|XP[0-9A-Z]{12})$/.test(name)) continue
     out.push({ id: t.id, name })
   }
   return out
@@ -75,6 +78,9 @@ const SCOOP_BUCKETS = {
   'nerd-fonts': 'matthewjberger/scoop-nerd-fonts',
 }
 
+let available = null      // full list of names when the source gives one (for hints)
+const hints = {}          // name → suggested replacements
+
 const apiCheckers = {
   async brew(entries) {
     const [formulae, casks] = await Promise.all([
@@ -83,6 +89,7 @@ const apiCheckers = {
     ])
     const f = new Set(formulae.flatMap(x => [x.name, ...(x.aliases || []), ...(x.oldnames || [])]))
     const c = new Set(casks.flatMap(x => [x.token, ...(x.old_tokens || [])]))
+    available = [...f, ...[...c].map(x => 'cask:' + x)]
     return pool(entries, 8, async (e) => {
       if (e.name.startsWith('cask:')) return c.has(e.name.slice(5))
       const parts = e.name.split('/')
@@ -100,6 +107,7 @@ const apiCheckers = {
     const res = await fetchOk('https://aur.archlinux.org/packages.gz')
     const text = await res.text()
     const names = new Set(text.split('\n').map(s => s.trim()))
+    available = [...names]
     return entries.map(e => names.has(e.name))
   },
   async scoop(entries) {
@@ -108,7 +116,14 @@ const apiCheckers = {
       const repo = SCOOP_BUCKETS[bucket]
       if (!repo) return false
       const r = await fetchOk(`https://raw.githubusercontent.com/${repo}/HEAD/bucket/${name}.json`, { method: 'HEAD' })
-      return r.ok
+      if (r.ok) return true
+      // Look in the other known buckets so the report can say where it moved
+      for (const [b, other] of Object.entries(SCOOP_BUCKETS)) {
+        if (b === bucket) continue
+        const alt = await fetchOk(`https://raw.githubusercontent.com/${other}/HEAD/bucket/${name}.json`, { method: 'HEAD' })
+        if (alt.ok) { hints[e.name] = [b === 'main' ? name : `${b}/${name}`]; break }
+      }
+      return false
     })
   },
   async choco(entries) {
@@ -119,6 +134,7 @@ const apiCheckers = {
       return /<entry[\s>]/.test(body)
     })
   },
+  async yay(entries) { return apiCheckers.aur(entries) },
   async flatpak(entries) {
     return pool(entries, 8, async (e) => {
       const r = await fetchOk(`https://flathub.org/api/v2/appstream/${e.name}`)
@@ -133,6 +149,14 @@ const apiCheckers = {
       return r.ok
     })
   },
+}
+
+// Similar names from the full index, to make fixing a miss quick
+function suggest(name) {
+  if (!available) return []
+  const base = name.toLowerCase().replace(/^cask:/, '').replace(/^(python3?-|py3-|python3?packages\.)/, '').split(/[./]/).pop()
+  if (base.length < 3) return []
+  return available.filter(a => a.toLowerCase().includes(base)).sort((a, b) => a.length - b.length).slice(0, 6)
 }
 
 // ---------------- main ----------------
@@ -162,11 +186,31 @@ if (cmd === 'names') {
     console.error(`No checker for ${manager}`)
     process.exit(2)
   }
-  const missing = entries.filter((_, i) => !ok[i])
+  if (availFile) available = [...readFileSync(availFile, 'utf8').split('\n').map(x => x.trim()).filter(Boolean)]
+
+  // A name can be missing from the index and still install: provides,
+  // virtual packages, groups. PROBE is a shell command with {} for the name;
+  // when it exits 0 the name counts as found.
+  const probe = process.env.PROBE
+  for (let i = 0; i < entries.length; i++) {
+    if (ok[i]) continue
+    const n = normalize(manager, entries[i].name)
+    if (probe) {
+      try { execSync(probe.replaceAll('{}', n), { stdio: 'ignore', shell: '/bin/sh', timeout: 120000 }); ok[i] = true; continue } catch {}
+    }
+    if (manager === 'winget' && process.env.GITHUB_TOKEN) {
+      // The cached index can lag behind; check the manifests repo itself
+      const path = `manifests/${n[0].toLowerCase()}/${n.split('.').join('/')}`
+      const r = await fetchOk(`https://api.github.com/repos/microsoft/winget-pkgs/contents/${path}`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } })
+      if (r.ok) { ok[i] = true; continue }
+    }
+  }
+
+  const missing = entries.filter((_, i) => !ok[i]).map(e => ({ ...e, hints: hints[e.name] || suggest(normalize(manager, e.name)) }))
   writeFileSync(`verify-${manager}.json`, JSON.stringify({ manager, checked: entries.length, missing }, null, 2))
   console.log(`${manager}: ${entries.length - missing.length}/${entries.length} found`)
   if (missing.length) {
-    const list = missing.map(m => `${m.id}=${m.name}`).join(', ')
+    const list = missing.map(m => `${m.id}=${m.name}${m.hints.length ? ` [${m.hints.join(' ')}]` : ''}`).join(', ')
     console.log(`::error title=missing ${manager} (${missing.length}/${entries.length})::${list}`)
   } else {
     console.log(`::notice title=verify ${manager}::all ${entries.length} names found`)

@@ -278,7 +278,11 @@ function buildShScript(manager, entries, skipped, opts) {
 // ------------------------------------------------------------
 // Windows (PowerShell)
 // ------------------------------------------------------------
-const WINGET_FLAGS = '-e --source winget --accept-package-agreements --accept-source-agreements'
+const WINGET_FLAGS = '-e --accept-package-agreements --accept-source-agreements'
+// Microsoft Store ids (9XXXXXXXXXXX / XPXXXXXXXXXXXX) come from the msstore source
+const STORE_ID = '^(9[0-9A-Z]{11}|XP[0-9A-Z]{12})$'
+export const isStoreId = (id) => new RegExp(STORE_ID).test(id)
+const wingetSourceExpr = (v) => `(if (${v} -match '${STORE_ID}') { 'msstore' } else { 'winget' })`
 
 function psList(names) {
   return `@(\n${names.map(n => `  '${n}'`).join(',\n')}\n)`
@@ -350,7 +354,7 @@ function buildPsScript(manager, entries, skipped, opts) {
   if (pre.length) out.push(...pre, '')
 
   const installCmd = {
-    winget: (v) => `winget install --id ${v} ${WINGET_FLAGS}`,
+    winget: (v) => `winget install --id ${v} --source ${wingetSourceExpr(v)} ${WINGET_FLAGS}`,
     scoop: (v) => `scoop install ${v}`,
     choco: (v) => `choco install -y ${v}`,
   }[manager.id]
@@ -386,7 +390,7 @@ function buildPsScript(manager, entries, skipped, opts) {
 function oneLiner(manager, entries) {
   const names = entries.map(e => e.name)
   if (manager.platform === 'windows') {
-    if (manager.id === 'winget') return `${names.map(n => `'${n}'`).join(',')} | ForEach-Object { winget install --id $_ ${WINGET_FLAGS} }\n`
+    if (manager.id === 'winget') return `${names.map(n => `'${n}'`).join(',')} | ForEach-Object { winget install --id $_ --source ${wingetSourceExpr('$_')} ${WINGET_FLAGS} }\n`
     if (manager.id === 'scoop') return `scoop install ${names.join(' ')}\n`
     return `choco install -y ${names.join(' ')}\n`
   }
@@ -411,18 +415,20 @@ function brewfile(entries) {
 }
 
 function wingetJson(entries) {
+  const source = (name, argument, identifier, type, ids) => ({
+    Packages: ids.map(id => ({ PackageIdentifier: id })),
+    SourceDetails: { Argument: argument, Identifier: identifier, Name: name, Type: type },
+  })
+  const names = entries.map(e => e.name)
+  const store = names.filter(isStoreId)
+  const community = names.filter(n => !isStoreId(n))
   const doc = {
     $schema: 'https://aka.ms/winget-packages.schema.2.0.json',
     CreationDate: '2026-01-01T00:00:00.000-00:00',
-    Sources: [{
-      Packages: entries.map(e => ({ PackageIdentifier: e.name })),
-      SourceDetails: {
-        Argument: 'https://cdn.winget.microsoft.com/cache',
-        Identifier: 'Microsoft.Winget.Source_8wekyb3d8bbwe',
-        Name: 'winget',
-        Type: 'Microsoft.PreIndexed.Package',
-      },
-    }],
+    Sources: [
+      ...(community.length ? [source('winget', 'https://cdn.winget.microsoft.com/cache', 'Microsoft.Winget.Source_8wekyb3d8bbwe', 'Microsoft.PreIndexed.Package', community)] : []),
+      ...(store.length ? [source('msstore', 'https://storeedgefd.dsx.mp.microsoft.com/v9.0', 'StoreEdgeFD', 'Microsoft.Rest', store)] : []),
+    ],
     WinGetVersion: '1.9.0',
   }
   return JSON.stringify(doc, null, 2) + '\n'

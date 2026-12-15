@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generate, isValidPackageName, formatsFor, resolveSelection } from '../src/lib/generator.js'
+import { generate, isValidPackageName, isStoreId, formatsFor, resolveSelection } from '../src/lib/generator.js'
 import { managers, managerById } from '../src/data/managers.js'
 import { toolById, tools } from '../src/data/catalog/index.js'
 
@@ -118,8 +118,17 @@ describe('Windows', () => {
     const r = gen('winget', ['vscode', 'git'])
     expect(r.filename).toBe('repoverse-install.ps1')
     expect(r.text).toContain("'Microsoft.VisualStudioCode'")
-    expect(r.text).toContain('winget install --id $p -e --source winget')
+    expect(r.text).toContain("winget install --id $p --source (if ($p -match")
+    expect(r.text).toContain("{ 'msstore' } else { 'winget' }")
     expect(r.text).not.toContain('#!/bin/sh')
+  })
+  it('Microsoft Store ids go to the msstore source', () => {
+    expect(isStoreId('9NKSQGP7F2NH')).toBe(true)
+    expect(isStoreId('XPDNZJFNCR1B07')).toBe(true)
+    expect(isStoreId('Git.Git')).toBe(false)
+    const doc = JSON.parse(generate({ manager: managerById.winget, custom: ['Git.Git', '9NKSQGP7F2NH'], format: 'wingetjson' }).text)
+    expect(doc.Sources.map(s => s.SourceDetails.Name)).toEqual(['winget', 'msstore'])
+    expect(doc.Sources[1].Packages[0].PackageIdentifier).toBe('9NKSQGP7F2NH')
   })
   it('winget import JSON is valid', () => {
     const doc = JSON.parse(gen('winget', ['vscode', 'git'], { format: 'wingetjson' }).text)

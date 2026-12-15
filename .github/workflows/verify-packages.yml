@@ -1,0 +1,108 @@
+name: Verify package names
+
+# Checks every package name in src/data/catalog against the real
+# repositories. Missing names show up as an annotation on the run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+  push:
+    paths:
+      - 'src/data/**'
+      - 'scripts/verify/**'
+      - '.github/workflows/verify-packages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    name: ${{ matrix.manager }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - manager: apt
+            image: ubuntu:24.04
+            dump: apt-get update -qq && apt-cache pkgnames
+          - manager: kali
+            image: kalilinux/kali-rolling
+            dump: apt-get update -qq && apt-cache pkgnames
+          - manager: dnf
+            image: fedora:latest
+            dump: dnf -q makecache >/dev/null && dnf -q repoquery --available --qf '%{name}\n'
+          - manager: pacman
+            image: archlinux:latest
+            dump: pacman -Sy --noconfirm >/dev/null && pacman -Slq
+          - manager: zypper
+            image: opensuse/tumbleweed
+            dump: zypper -q --non-interactive refresh >/dev/null && zypper --non-interactive --xmlout search -t package | grep -o 'name="[^"]*"' | cut -d'"' -f2
+          - manager: apk
+            image: alpine:edge
+            dump: echo https://dl-cdn.alpinelinux.org/alpine/edge/testing >> /etc/apk/repositories && apk update -q >/dev/null && apk search | sed -E 's/-[^-]+-r[0-9]+$//'
+    steps:
+      - name: Dump package index
+        shell: sh
+        run: |
+          set -e
+          ( ${{ matrix.dump }} ) | sort -u > /tmp/available.txt
+          wc -l /tmp/available.txt
+      - name: Install node
+        shell: sh
+        run: |
+          if command -v apt-get >/dev/null; then apt-get install -y -qq nodejs >/dev/null
+          elif command -v dnf >/dev/null; then dnf -q install -y nodejs >/dev/null
+          elif command -v pacman >/dev/null; then pacman -S --noconfirm nodejs >/dev/null
+          elif command -v zypper >/dev/null; then zypper -q --non-interactive install nodejs >/dev/null
+          elif command -v apk >/dev/null; then apk add -q nodejs
+          fi
+          node --version
+      - uses: actions/checkout@v4
+      - name: Check names
+        shell: sh
+        run: node scripts/verify/verify.mjs check ${{ matrix.manager }} /tmp/available.txt
+
+  api:
+    name: ${{ matrix.manager }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [yay, brew, scoop, choco, flatpak, snap]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/verify/verify.mjs check ${{ matrix.manager }}
+
+  winget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dump winget index
+        run: |
+          curl -fsSL -o source.msix https://cdn.winget.microsoft.com/cache/source.msix
+          unzip -o -q source.msix Public/index.db
+          sqlite3 Public/index.db 'select id from ids' | sort -u > /tmp/available.txt
+          wc -l /tmp/available.txt
+      - run: node scripts/verify/verify.mjs check winget /tmp/available.txt
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dump nixpkgs attribute names
+        run: |
+          sudo apt-get install -y -qq brotli >/dev/null
+          curl -fsSL https://channels.nixos.org/nixos-unstable/packages.json.br | brotli -d | jq -r '.packages | keys[]' | sort -u > /tmp/available.txt
+          wc -l /tmp/available.txt
+      - run: node scripts/verify/verify.mjs check nix /tmp/available.txt

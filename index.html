@@ -2,16 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Generate terminal installation scripts for apt, dnf, pacman, yay, brew, winget and flatpak. Pick your tools, copy one command." />
+    <title>Repoverse: install script generator for Linux, macOS and Windows</title>
+    <meta name="description" content="Pick from 570+ apps and security tools and get one install script for apt, Kali, dnf, pacman, yay, zypper, apk, nix, flatpak, snap, Homebrew, winget, Scoop or Chocolatey." />
+    <meta name="keywords" content="install script generator, apt, dnf, pacman, aur, homebrew, brewfile, winget, scoop, chocolatey, flatpak, snap, nixos, kali linux tools, new machine setup, dotfiles" />
+    <link rel="canonical" href="https://repoverse.yasinkaratoprak.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0a0a0f" />
+    <meta name="color-scheme" content="dark light" />
+
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Repoverse — Terminal Script Generator" />
-    <meta property="og:description" content="Generate terminal installation scripts for apt, dnf, pacman, yay, brew, winget and flatpak. 200+ tools, one command." />
-    <title>Repoverse — Terminal Script Generator</title>
+    <meta property="og:site_name" content="Repoverse" />
+    <meta property="og:url" content="https://repoverse.yasinkaratoprak.com/" />
+    <meta property="og:title" content="Repoverse: one script for every machine you set up" />
+    <meta property="og:description" content="570+ tools, 14 package managers. Pick what you need, copy one command, or export a Brewfile, winget JSON, NixOS config, Dockerfile or Ansible playbook." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Repoverse: install script generator" />
+    <meta name="twitter:description" content="570+ tools, 14 package managers, one command." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Repoverse",
+        "url": "https://repoverse.yasinkaratoprak.com/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "description": "Generate install scripts for 570+ apps and security tools across 14 package managers.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Yasin Karatoprak", "url": "https://github.com/yasinkaratoprak" }
+      }
+    </script>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash
+      try {
+        var s = JSON.parse(localStorage.getItem('repoverse-state') || '{}')
+        if (s.theme === 'light') document.documentElement.dataset.theme = 'light'
+      } catch (e) {}
+    </script>
   </head>
   <body>
+    <noscript>Repoverse needs JavaScript to build install scripts.</noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

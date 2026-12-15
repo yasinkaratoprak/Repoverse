@@ -11,6 +11,7 @@
 // ============================================================
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
+import { gunzipSync } from 'node:zlib'
 import { tools } from '../../src/data/catalog/index.js'
 import repos from '../../src/data/repos.js'
 
@@ -105,8 +106,11 @@ const apiCheckers = {
   },
   async aur(entries) {
     const res = await fetchOk('https://aur.archlinux.org/packages.gz')
-    const text = await res.text()
+    const buf = Buffer.from(await res.arrayBuffer())
+    // packages.gz is a gzip file, not a gzip-encoded response
+    const text = (buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf).toString('utf8')
     const names = new Set(text.split('\n').map(s => s.trim()))
+    if (names.size < 1000) throw new Error(`AUR list looks empty (${names.size})`)
     available = [...names]
     return entries.map(e => names.has(e.name))
   },
@@ -201,8 +205,11 @@ if (cmd === 'names') {
     if (manager === 'winget' && process.env.GITHUB_TOKEN) {
       // The cached index can lag behind; check the manifests repo itself
       const path = `manifests/${n[0].toLowerCase()}/${n.split('.').join('/')}`
-      const r = await fetchOk(`https://api.github.com/repos/microsoft/winget-pkgs/contents/${path}`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } })
+      const r = await fetchOk(`https://api.github.com/repos/microsoft/winget-pkgs/contents/${path}`, {
+        headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, 'User-Agent': 'repoverse-verify', Accept: 'application/vnd.github+json' },
+      })
       if (r.ok) { ok[i] = true; continue }
+      if (r.status !== 404) console.log(`winget manifest lookup for ${n}: HTTP ${r.status}`)
     }
   }
 

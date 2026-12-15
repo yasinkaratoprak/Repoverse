@@ -57,7 +57,7 @@ export const presets = [
   {
     id: 'bugbounty', name: 'Web / Bug Bounty', emoji: '🕸️', group: 'security',
     desc: 'Recon pipeline (ProjectDiscovery style) plus proxies and fuzzers.',
-    tools: ['subfinder', 'amass', 'dnsx', 'httpx', 'naabu', 'katana', 'gau', 'nuclei', 'ffuf', 'feroxbuster', 'arjun', 'dalfox', 'burpsuite', 'caido', 'whatweb', 'wafw00f', 'jwttool', 'seclists', 'sqlmap'],
+    tools: ['subfinder', 'amass', 'dnsx', 'httpx', 'naabu', 'katana', 'gau', 'nuclei', 'ffuf', 'feroxbuster', 'arjun', 'dalfox', 'burpsuite', 'caido', 'whatweb', 'wafw00f', 'seclists', 'sqlmap'],
   },
   {
     id: 'adredteam', name: 'Active Directory', emoji: '🏰', group: 'security',
